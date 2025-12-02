@@ -110,11 +110,11 @@ class HashiGenerator:
 
 def generate_sample_inputs():
     """
-    Generate 10 random sample input files (input-01.txt -> input-10.txt)
-    using HashiGenerator. 
-    Levels range from Small (Easy) to Large (Hard).
+    Generate 10 sample input files:
+    - 6 files with fixed sizes: 7x7, 9x9, 11x11, 13x13, 17x17, 20x20
+    - 4 files with random sizes (width/height from 7 to 20)
     """
-    
+    import os
     input_dir = os.path.join(os.path.dirname(__file__), '../inputs')
     input_dir = os.path.abspath(input_dir)
 
@@ -122,42 +122,49 @@ def generate_sample_inputs():
         os.makedirs(input_dir)
         print(f"Created directory: {input_dir}")
 
-    print("Generating 10 random puzzles...")
+    print("Generating 10 custom puzzles...")
 
-    for i in range(1, 11):
-        if i <= 3:
-            # Easy level (6x6 -> 8x8)
-            w = random.randint(6, 8)
-            h = random.randint(6, 8)
-            num_islands = random.randint(5, 7)
-        elif i <= 7:
-            # Medium level (10x10 -> 12x12)
-            w = random.randint(10, 12)
-            h = random.randint(10, 12)
-            num_islands = random.randint(10, 15)
-        else:
-            # Hard level (15x15 -> 20x20)
-            w = random.randint(15, 20)
-            h = random.randint(15, 20)
-            num_islands = random.randint(20, 30)
-
-        # Initialize Generator and create Map
+    # Fixed sizes and reasonable island counts
+    fixed_sizes = [
+        (7, 7, random.randint(6, 8)),
+        (9, 9, random.randint(8, 12)),
+        (11, 11, random.randint(10, 15)),
+        (13, 13, random.randint(13, 18)),
+        (17, 17, random.randint(18, 25)),
+        (20, 20, random.randint(22, 30)),
+    ]
+    # Generate 6 fixed size files
+    for i, (w, h, num_islands) in enumerate(fixed_sizes, 1):
         gen = HashiGenerator(width=w, height=h, num_islands=num_islands)
         grid = gen.generate()
-
-        # Save to file
         filename = os.path.join(input_dir, f"input-{i:02d}.txt")
         try:
             with open(filename, "w") as f:
                 for row in grid:
-                    # Convert list of numbers to string format: "0, 2, 0, 5..."
                     line = ", ".join(str(x) for x in row)
                     f.write(line + "\n")
             print(f"  [OK] Generated {filename} (Size: {w}x{h}, Islands: ~{len(gen.islands)})")
         except IOError as e:
             print(f"  [ERR] Could not write to {filename}: {e}")
 
-    print(f">> Successfully created 10 input files in '{input_dir}'.")
+    # Generate 4 random size files
+    for i in range(7, 11):
+        w = random.randint(7, 20)
+        h = random.randint(7, 20)
+        num_islands = random.randint(max(5, w//2), min(30, w*h//4))
+        gen = HashiGenerator(width=w, height=h, num_islands=num_islands)
+        grid = gen.generate()
+        filename = os.path.join(input_dir, f"input-{i:02d}.txt")
+        try:
+            with open(filename, "w") as f:
+                for row in grid:
+                    line = ", ".join(str(x) for x in row)
+                    f.write(line + "\n")
+            print(f"  [OK] Generated {filename} (Size: {w}x{h}, Islands: ~{len(gen.islands)})")
+        except IOError as e:
+            print(f"  [ERR] Could not write to {filename}: {e}")
+
+    print(f"\n>> Successfully created 10 input files in '{input_dir}'.")
 
 class HashiSolver:
     def __init__(self, grid):
@@ -183,6 +190,8 @@ class HashiSolver:
         self._gen_consistency() # If there are 2 bridges -> there is 1 bridge
         self._gen_crossing()    # No crossing bridges
         self._gen_capacity()    # Satisfy island bridge count
+
+        print("var_map:", self.var_map)
         
         # 3. Solve and check connectivity
         while self.sat_solver.solve():
@@ -191,7 +200,7 @@ class HashiSolver:
                 return model # Found valid solution
             else:
                 # If not connected, block this solution and continue
-                self._add_connectivity_constraint(model)
+                self._add_connectivity_constraint()
         
         return None # No solution
 
@@ -256,6 +265,7 @@ class HashiSolver:
                     self.sat_solver.add_clause(list(s))
 
     def _check_connectivity(self, model):
+        print("Checking connectivity...", model)
         model_set = set(model)
         adj = {i: [] for i in range(len(self.islands))}
         active_edges = []
@@ -279,15 +289,16 @@ class HashiSolver:
         self.last_visited = visited # Save for cut constraint
         return len(visited) == len(self.islands)
 
-    def _add_connectivity_constraint(self, model):
+    def _add_connectivity_constraint(self):
         visited = self.last_visited
         cut_clause = []
         for e in self.potential_edges:
             # If edge connects one visited and one unvisited island
             if (e['u'] in visited) != (e['v'] in visited):
-                 cut_clause.append(self.var_map[(e['idx'], 1)])
+                cut_clause.append(self.var_map[(e['idx'], 1)])
         if cut_clause:
             self.sat_solver.add_clause(cut_clause)
+            print("Adding connectivity constraint...", cut_clause)
 
 # ==========================================
 # PART 3: OUTPUT HANDLING (FORMATTING)
