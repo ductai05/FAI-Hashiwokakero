@@ -265,40 +265,80 @@ class HashiSolver:
                     self.sat_solver.add_clause(list(s))
 
     def _check_connectivity(self, model):
-        print("Checking connectivity...", model)
+        """
+        Check if the graph is connected based on the solution model.
+        If not connected, save the smallest component (or the first one found)
+        to generate a cut constraint.
+        
+        Returns: True if the graph is connected, False otherwise.
+        """
+        print("Checking connectivity...")
         model_set = set(model)
         adj = {i: [] for i in range(len(self.islands))}
-        active_edges = []
+        
+        # Build the graph from the solution (only edges with at least 1 bridge)
         for e in self.potential_edges:
             if self.var_map[(e['idx'], 1)] in model_set:
                 adj[e['u']].append(e['v'])
                 adj[e['v']].append(e['u'])
-                active_edges.append(e)
         
-        # BFS
-        visited = set()
-        q = [0]
-        visited.add(0)
-        while q:
-            curr = q.pop(0)
-            for nxt in adj[curr]:
-                if nxt not in visited:
-                    visited.add(nxt)
-                    q.append(nxt)
+        # BFS to find all connected components
+        all_components = []
+        remaining = set(range(len(self.islands)))
         
-        self.last_visited = visited # Save for cut constraint
-        return len(visited) == len(self.islands)
+        while remaining:
+            # Select any unvisited island
+            start = next(iter(remaining))
+            visited = set()
+            q = [start]
+            visited.add(start)
+            
+            # BFS to find the connected component containing the start island
+            while q:
+                curr = q.pop(0)
+                for nxt in adj[curr]:
+                    if nxt not in visited:
+                        visited.add(nxt)
+                        q.append(nxt)
+            
+            all_components.append(visited)
+            remaining -= visited
+        
+        # If only 1 component -> graph is connected
+        if len(all_components) == 1:
+            return True
+        
+        # If more than 1 component -> save the smallest one to generate cut constraint
+        # Choose the smallest component to optimize the number of constraints
+        self.disconnected_component = min(all_components, key=len)
+        return False
 
     def _add_connectivity_constraint(self):
-        visited = self.last_visited
+        """
+        Add a cut constraint to eliminate disconnected solutions.
+        
+        For subset S (disconnected_component), add CNF constraint:
+            ⋁ (x_{uv,1}) where u ∈ S, v ∉ S, (u,v) ∈ E_potential
+        
+        Meaning: At least one bridge must connect S to the rest of the graph.
+        """
+        S = self.disconnected_component
         cut_clause = []
+        
+        # Find all edges connecting S and the rest (cut edges)
         for e in self.potential_edges:
-            # If edge connects one visited and one unvisited island
-            if (e['u'] in visited) != (e['v'] in visited):
+            # Check if edge e connects an island in S with an island outside S
+            u_in_S = e['u'] in S
+            v_in_S = e['v'] in S
+            
+            # If only one endpoint belongs to S (XOR) -> this is a cut edge
+            if u_in_S != v_in_S:
                 cut_clause.append(self.var_map[(e['idx'], 1)])
+        
+        # Add constraint: at least one of the cut edges must have a bridge
         if cut_clause:
             self.sat_solver.add_clause(cut_clause)
-            print("Adding connectivity constraint...", cut_clause)
+            print(f"Adding connectivity constraint for component of size {len(S)}: {len(cut_clause)} cut edges")
 
 # ==========================================
 # PART 3: OUTPUT HANDLING (FORMATTING)
