@@ -211,3 +211,4 @@ __marimo__/
 inputs/
 output/
 shell.nix
+/.idea
