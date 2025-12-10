@@ -1,5 +1,7 @@
 import os
 from modules.input_generator import generate_sample_inputs
+from modules.solvers.astar_solver import AStarSolver
+from modules.solvers.backtracking_solver import BacktrackingSolver
 from modules.solvers.pysat_solver import PySatSolver
 from helper import read_grid_from_file, format_solution
 
@@ -25,7 +27,7 @@ def process_all_files():
             grid = read_grid_from_file(path)
             
             # Solve
-            solver = PySatSolver(grid)
+            solver = AStarSolver(grid)
             model = solver.solve()
             
             if model:
