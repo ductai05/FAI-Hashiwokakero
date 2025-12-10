@@ -1,29 +1,19 @@
 from pysat.solvers import Glucose3
 from modules.solvers.base_solver import BaseSolver
-from modules.cnf_generator import HashiCNF
 
 class PySatSolver(BaseSolver):
     def __init__(self, grid):
         super().__init__(grid)
-        self.rows = len(grid)
-        self.cols = len(grid[0])
         self.sat_solver = Glucose3()
-        self.cnf_gen = HashiCNF(grid)
-        self.clauses = []
-        self.var_map = {}
-        self.potential_edges = []
-        self.islands = []
         self.disconnected_component = []
 
     def solve(self):
         # Generate core CNF clauses
-        self.clauses, self.var_map, self.potential_edges, self.islands = self.cnf_gen.generate_clauses()
+        self._init_cnf()
         
         # Add generated clauses to the SAT solver
         for clause in self.clauses:
             self.sat_solver.add_clause(clause)
-        
-        print("var_map:", self.var_map)
         
         # Solve loop with connectivity check
         while self.sat_solver.solve():
