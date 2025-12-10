@@ -208,15 +208,6 @@ __marimo__/
 
 .vscode/
 .vscode/settings.json
-src/inputs/input-01.txt
-src/inputs/input-02.txt
-src/inputs/input-03.txt
-src/inputs/input-04.txt
-src/inputs/input-05.txt
-src/inputs/input-06.txt
-src/inputs/input-07.txt
-src/inputs/input-08.txt
-src/inputs/input-09.txt
-src/inputs/input-10.txt
-src/output/output.txt
+inputs/
+output/
 shell.nix
