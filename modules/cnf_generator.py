@@ -62,8 +62,18 @@ class HashiCNF:
         for i, e1 in enumerate(self.potential_edges):
             for j, e2 in enumerate(self.potential_edges):
                 if i >= j: continue
+                
+                # Determine which is horizontal and which is vertical
+                h_edge, v_edge = None, None
                 if e1['type'] == 'h' and e2['type'] == 'v':
-                    if (e1['c_min'] < e2['c'] < e1['c_max']) and (e2['r_min'] < e1['r'] < e2['r_max']):
+                    h_edge, v_edge = e1, e2
+                elif e1['type'] == 'v' and e2['type'] == 'h':
+                    h_edge, v_edge = e2, e1
+                
+                # If we have one of each, check for crossing
+                if h_edge and v_edge:
+                    if (h_edge['c_min'] < v_edge['c'] < h_edge['c_max']) and \
+                       (v_edge['r_min'] < h_edge['r'] < v_edge['r_max']):
                         self.clauses.append([-self.var_map[(i, 1)], -self.var_map[(j, 1)]])
 
     def _gen_capacity(self):
