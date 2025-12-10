@@ -11,7 +11,7 @@ class BruteForceSolver(BaseSolver):
     def solve(self):
         self._init_cnf()
 
-        for assignment in itertools.product([False, True], repeat=self.num_vars):
+        for assignment in itertools.product([False, True], repeat=self.num_vars):   # var_id -> True/False
             model = self._assignment_to_model(assignment)
 
             if self._check_all_clauses(model):
@@ -21,7 +21,7 @@ class BruteForceSolver(BaseSolver):
 
     def _assignment_to_model(self, assignment):
         """
-        Convert tuple assignment (True/False) to model (list of literals).
+        Convert assignment tuple Boolean to model (list of literals).
 
         assignment[i] = True  → literal (i+1) in model
         assignment[i] = False → literal -(i+1) in model
