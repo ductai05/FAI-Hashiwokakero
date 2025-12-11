@@ -127,8 +127,8 @@ def generate_sample_inputs():
         w = random.randint(7, 20)
         h = random.randint(7, 20)
         # Scale max islands with width to avoid empty range for large grids
-        upper_bound = min(max(30, w), w * h // 4)
-        num_islands = random.randint(max(5, w // 2), upper_bound)
+        upper_bound = min(max(30, w), w*h//4)
+        num_islands = random.randint(max(5, w//2), upper_bound)
         gen = HashiGenerator(width=w, height=h, num_islands=num_islands)
         grid = gen.generate()
         filename = os.path.join(input_dir, f"input-{i:02d}.txt")
