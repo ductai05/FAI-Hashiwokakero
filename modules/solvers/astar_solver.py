@@ -218,5 +218,9 @@ class AStarSolver(BaseSolver):
     def _compute_priority(self, state):
         g = sum(1 for b in state if b is not None)
         h = self._compute_heuristic(state)
-        return g + h
+
+        # Weight factor: scale h to same range as g
+        w = self.num_vars
+
+        return g + w * h
 
