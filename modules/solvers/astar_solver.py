@@ -73,6 +73,10 @@ class AStarSolver(BaseSolver):
                 island_remaining_edges[e['u']].append(state_idx_1)
                 island_remaining_edges[e['v']].append(state_idx_1)
 
+            if state[state_idx_2] is None:
+                island_remaining_edges[e['u']].append(state_idx_2)
+                island_remaining_edges[e['v']].append(state_idx_2)
+
         # Search for the island with the highest ratio
         best_var_idx = None
         best_ratio = -1
