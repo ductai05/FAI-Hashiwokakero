@@ -9,6 +9,7 @@ class AStarSolver(BaseSolver):
         super().__init__(grid)
         self.edge_to_islands = {}  # edge_idx -> (island_u, island_v)
         self.island_to_edges = {}  # island_id -> list of edge_idx
+        self.var_to_clauses = {}   # var_id -> list of clause indices
         # Note: var index begins from 1, state index begins from 0
 
     def solve(self):
@@ -25,6 +26,14 @@ class AStarSolver(BaseSolver):
             self.island_to_edges[u].append(edge_idx)
             self.island_to_edges[v].append(edge_idx)
 
+        # Pre-index clauses by variable
+        for clause_idx, clause in enumerate(self.clauses):
+            for literal in clause:
+                var_id = abs(literal)
+                if var_id not in self.var_to_clauses:
+                    self.var_to_clauses[var_id] = []
+                self.var_to_clauses[var_id].append(clause_idx)
+
         # A* search
         result = self._astar_search()
 
@@ -38,12 +47,11 @@ class AStarSolver(BaseSolver):
         Chooses the next variable index to assign based on MRV heuristic.
         Prioritizes islands with the highest ratio of (missing bridges / remaining edges).
 
-        Returns:
-            var_idx: Index of the next variable to assign, None if all assigned
+        Returns: Index of the variable to assign next. None if all assigned.
         """
-        # Calculate current bridges and remaining edges for each island
-        island_current = [0] * len(self.islands)
-        island_remaining_edges = [[] for _ in range(len(self.islands))]
+        num_islands = len(self.islands)
+        island_current = [0] * num_islands
+        island_remaining_edges = [[] for _ in range(num_islands)]
 
         for e in self.potential_edges:
             var_1 = self.var_map[(e['idx'], 1)]
@@ -72,8 +80,8 @@ class AStarSolver(BaseSolver):
         for island in self.islands:
             island_id = island['id']
             needed = island['val']
-            current = island_current[island_id]
 
+            current = island_current[island_id]
             missing = needed - current
             remaining = island_remaining_edges[island_id]
 
@@ -88,8 +96,8 @@ class AStarSolver(BaseSolver):
                             break
 
         if best_var_idx is None:
-            for i, b in enumerate(state):
-                if b is None:
+            for i, val in enumerate(state):
+                if val is None:
                     return i
 
         return best_var_idx
@@ -97,27 +105,15 @@ class AStarSolver(BaseSolver):
     def _check_clauses(self, state, var_idx):
         """
         Check only clauses that contain the variable at var_idx.
-
-        Args:
-            state: tuple True/False/None for each variable
-            var_idx: index of the variable just assigned (state index, starting from 0)
-
-        Returns:
-            True: Satisfied
-            False: Conflict
         """
         var_id = var_idx + 1
-        for clause in self.clauses:
-            contains_var = False
-            for literal in clause:
-                if abs(literal) == var_id:
-                    contains_var = True
-                    break
 
-            if not contains_var:
-                continue
+        if var_id not in self.var_to_clauses:
+            return True
 
-            # Check this clause
+        for clause_idx in self.var_to_clauses[var_id]:
+            clause = self.clauses[clause_idx]
+
             satisfied = False
             all_assigned = True
 
@@ -128,10 +124,7 @@ class AStarSolver(BaseSolver):
 
                 if val is None:
                     all_assigned = False
-                elif literal > 0 and val == True:
-                    satisfied = True
-                    break
-                elif literal < 0 and val == False:
+                elif (literal > 0 and val is True) or (literal < 0 and val is False):
                     satisfied = True
                     break
 
@@ -222,32 +215,4 @@ class AStarSolver(BaseSolver):
         g = sum(1 for b in state if b is not None)
         h = self._compute_heuristic(state)
         return g + h
-
-    def _check_connectivity(self, state):
-        adj = {i: [] for i in range(len(self.islands))}
-
-        for e in self.potential_edges:
-            var_id = self.var_map[(e['idx'], 1)]
-            state_idx = var_id - 1
-            if state_idx < len(state) and state[state_idx] == True:
-                adj[e['u']].append(e['v'])
-                adj[e['v']].append(e['u'])
-
-        return self._bfs_check_connectivity(adj)
-
-    def _state_to_model(self, state):
-        """
-        Convert state tuplet to model (list of literals).
-
-        state[i] = True  → literal +(i+1) in model
-        state[i] = False → literal -(i+1) in model
-        """
-        model = []
-        for state_idx, val in enumerate(state):
-            var_id = state_idx + 1
-            if val == True:
-                model.append(var_id)
-            else:
-                model.append(-var_id)
-        return model
 
