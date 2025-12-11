@@ -232,18 +232,19 @@ class AStarSolver(BaseSolver):
 
     def _compute_priority(self, state):
         """
-        Compute f(n) = g(n) + h(n)
+        Compute f(n) = g(n) + w * h(n)
 
         g(n): Total number of bridges built
-              g(n) = Σ w(e) for all edges, where w(e) ∈ {0, 1, 2}
+              Range: [0, 2 * len(self.potential_edges)]
 
-        h(n): Half-sum of residual degrees (admissible heuristic)
+        h(n): Ratio of missing bridges to unassigned edges
+              Range: [0, ~2]
+
+        w: Weight factor to balance range of h has similar range as g
         """
         g = self._compute_cost(state)
         h = self._compute_heuristic(state)
-
-        # Weight factor: scale h to same range as g
-        w = self.num_vars
+        w = len(self.potential_edges)
 
         return g + w * h
 
