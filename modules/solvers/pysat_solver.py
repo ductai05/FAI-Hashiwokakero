@@ -30,7 +30,6 @@ class PySatSolver(BaseSolver):
         Check if the graph is connected based on the solution model.
         Returns: True if the graph is connected, False otherwise.
         """
-        print("Checking connectivity...")
         model_set = set(model)
         adj = {i: [] for i in range(len(self.islands))}
         
@@ -90,4 +89,3 @@ class PySatSolver(BaseSolver):
         # Add constraint: at least one of the cut edges must have a bridge
         if cut_clause:
             self.sat_solver.add_clause(cut_clause)
-            print(f"Adding connectivity constraint for component of size {len(S)}: {len(cut_clause)} cut edges")

@@ -14,7 +14,6 @@ class BaseSolver:
     def _init_cnf(self):
         self.clauses, self.var_map, self.potential_edges, self.islands = self.cnf_gen.generate_clauses()
         self.num_vars = len(self.var_map)
-        print("var_map:", self.var_map)
 
     def _check_connectivity(self, state):
         """Check if all islands are connected via bridges"""
