@@ -179,6 +179,21 @@ class AStarSolver(BaseSolver):
 
         return None
 
+    def _compute_cost(self, state):
+        total_bridges = 0
+        for e in self.potential_edges:
+            var_1 = self.var_map[(e['idx'], 1)]
+            var_2 = self.var_map[(e['idx'], 2)]
+            state_idx_1 = var_1 - 1
+            state_idx_2 = var_2 - 1
+
+            if state_idx_1 < len(state):
+                total_bridges += (state[state_idx_1] == True)
+            if state_idx_2 < len(state):
+                total_bridges += (state[state_idx_2] == True)
+
+        return total_bridges
+
     def _compute_heuristic(self, state):
         island_bridges = [0] * len(self.islands)
         unassigned_edges = 0
@@ -216,7 +231,15 @@ class AStarSolver(BaseSolver):
         return 0
 
     def _compute_priority(self, state):
-        g = sum(1 for b in state if b is not None)
+        """
+        Compute f(n) = g(n) + h(n)
+
+        g(n): Total number of bridges built
+              g(n) = Σ w(e) for all edges, where w(e) ∈ {0, 1, 2}
+
+        h(n): Half-sum of residual degrees (admissible heuristic)
+        """
+        g = self._compute_cost(state)
         h = self._compute_heuristic(state)
 
         # Weight factor: scale h to same range as g
